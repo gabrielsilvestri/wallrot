@@ -1,0 +1,879 @@
+<!doctype html>
+<html lang="pt-BR" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wallpapers</title>
+<link rel="icon" type="image/png" href="/icone.png">
+<link rel="stylesheet" href="/tokens.css">
+<style>
+@font-face{font-family:"Hanken Grotesk";src:url("/fonts/texto.woff2") format("woff2");font-weight:100 900;font-display:block}
+@font-face{font-family:"JetBrains Mono";src:url("/fonts/mono.woff2") format("woff2");font-weight:100 800;font-display:block}
+
+:root{
+  --fundo:var(--color-canvas);
+  --cartao:var(--color-cartao);
+  --elevado:var(--color-elevado);
+  --texto:var(--color-corpo);
+  --titulo:var(--color-tinta);
+  --meta:var(--color-meta);
+  --borda:color-mix(in oklab, var(--color-contorno) 55%, transparent);
+  --contorno:var(--color-contorno);
+  --cta:var(--color-cta);
+  --cta-hover:var(--color-cta-hover);
+  --cta-tinta:var(--color-cta-tinta);
+  --teal:var(--color-teal-texto);
+  --erro:var(--color-error);
+  --mono:"JetBrains Mono", ui-monospace, monospace;
+  --sans:"Hanken Grotesk", system-ui, sans-serif;
+  --mola:cubic-bezier(.2,.8,.2,1);
+  --lado:28px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--fundo);color:var(--texto);font-family:var(--sans);font-size:16px;line-height:1.5}
+body{min-height:100vh}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--teal);outline-offset:3px;border-radius:var(--raio-interno)}
+[hidden]{display:none!important}
+
+/* ---------- controles ---------- */
+.rotulo{font-family:var(--mono);font-size:.875rem;color:var(--meta);letter-spacing:.02em}
+.chip{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--borda);background:var(--cartao);cursor:pointer;font-size:.9375rem;font-weight:500;white-space:nowrap;transition:background .15s var(--mola),border-color .15s var(--mola)}
+.chip:hover{background:var(--elevado)}
+.chip[aria-pressed="true"]{border-color:var(--cta);background:color-mix(in oklab, var(--cta) 14%, var(--cartao))}
+.chip .n{font-family:var(--mono);color:var(--meta)}
+.chip-novo{border-style:dashed;color:var(--meta)}
+.chip-novo:hover{color:var(--texto)}
+.campo{min-height:40px;padding:0 14px;border-radius:var(--raio-campo);border:1px solid var(--contorno);background:var(--cartao);min-width:0}
+.campo::placeholder{color:var(--meta)}
+.btn{min-height:40px;padding:0 16px;border-radius:var(--raio-campo);border:1px solid var(--borda);background:var(--cartao);cursor:pointer;font-weight:600;font-size:.9375rem;white-space:nowrap;transition:background .15s var(--mola),transform .1s var(--mola)}
+.btn:hover{background:var(--elevado)}
+.btn:active{transform:scale(.97)}
+.btn-pri{background:var(--cta);border-color:var(--cta);color:var(--cta-tinta);font-weight:700}
+.btn-pri:hover{background:var(--cta-hover)}
+.btn-pri:disabled{background:var(--cartao);border-color:var(--borda);color:var(--meta);cursor:not-allowed;transform:none}
+.btn-perigo{border-color:var(--erro);color:#FF8A9A}
+.btn-quieto{border-color:transparent;background:none;color:var(--meta)}
+.btn-quieto:hover{color:var(--texto);background:var(--cartao)}
+[aria-busy="true"]{opacity:.6;pointer-events:none}
+body.ocupado,body.ocupado *{cursor:progress}
+
+/* ---------- topo: presets ---------- */
+.topo{display:flex;align-items:center;gap:var(--gap-local);padding:10px var(--lado);border-bottom:1px solid var(--borda);overflow-x:auto;scrollbar-width:thin}
+.topo .rotulo{margin-right:6px}
+.preset{display:inline-flex;align-items:center;position:relative}
+.preset .chip[aria-pressed="true"]{padding-right:44px}
+.mais-preset{position:absolute;right:5px;top:50%;transform:translateY(-50%);display:grid;place-items:center;width:32px;height:32px;border:0;border-radius:999px;background:none;cursor:pointer;color:var(--meta);font-weight:700;letter-spacing:.05em}
+.mais-preset:hover{background:var(--elevado);color:var(--texto)}
+.menu{position:fixed;z-index:30;min-width:180px;padding:6px;border-radius:12px;background:var(--elevado);box-shadow:0 0 0 1px var(--borda),0 16px 36px -12px rgb(0 0 0 / .75);display:flex;flex-direction:column}
+.menu button{min-height:40px;padding:0 12px;border:0;border-radius:8px;background:none;text-align:left;cursor:pointer;font-weight:550}
+.menu button:hover,.menu button:focus-visible{background:var(--cartao)}
+.menu .perigo{color:#FF8A9A}
+.form-preset{display:inline-flex;align-items:center;gap:var(--gap-local)}
+.form-preset .campo{width:190px}
+.form-preset .ajuda{font-size:.875rem;color:var(--meta);white-space:nowrap}
+
+/* ---------- palco: mesa + painel do monitor ---------- */
+.palco{position:sticky;top:0;z-index:10;display:flex;gap:28px;align-items:center;padding:16px var(--lado);background:color-mix(in oklab, var(--fundo) 94%, transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--borda)}
+.mesa-col{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:10px}
+.mesa{position:relative}
+.monitor{position:absolute;padding:0;border:0;background:#000;cursor:pointer;border-radius:8px;overflow:hidden;
+  box-shadow:0 0 0 1px var(--borda),0 14px 30px -16px rgb(0 0 0 / .8);transition:box-shadow .2s var(--mola),transform .2s var(--mola),opacity .2s var(--mola)}
+.monitor img{width:100%;height:100%;object-fit:cover;display:block;opacity:0;transition:opacity .35s var(--mola)}
+.monitor img.ok{opacity:1}
+.monitor:hover{transform:translateY(-2px)}
+.monitor[aria-pressed="true"]{box-shadow:0 0 0 3px var(--cta),0 14px 30px -16px rgb(0 0 0 / .8)}
+.monitor:disabled{opacity:.35;cursor:default;transform:none}
+.monitor .num,.monitor .selo{position:absolute;height:28px;padding:0 8px;border-radius:7px;display:grid;place-items:center;background:rgb(17 17 17 / .84);font-size:.875rem;font-weight:600;white-space:nowrap}
+.monitor .num{left:8px;top:8px;min-width:28px;font-family:var(--mono);color:var(--texto)}
+.monitor[aria-pressed="true"] .num{background:var(--cta);color:var(--cta-tinta)}
+.monitor .selo{left:8px;bottom:8px;color:var(--teal)}
+.agenda{margin:0;font-size:.9375rem;color:var(--meta);display:flex;gap:12px;align-items:center;flex-wrap:wrap;justify-content:center;min-height:40px}
+.agenda .btn{min-height:36px}
+
+.painel-mon{width:360px;flex:none;display:flex;flex-direction:column;gap:8px;padding:16px 18px;border-radius:var(--raio-card);background:var(--cartao);box-shadow:0 0 0 1px var(--borda)}
+.painel-mon .cab{display:flex;gap:10px;align-items:baseline}
+.painel-mon h2{margin:0;font-size:1.0625rem;font-weight:650;color:var(--texto)}
+.painel-mon .spec{font-family:var(--mono);font-size:.875rem;color:var(--meta)}
+.painel-mon .estado{margin:0;font-size:.9375rem;max-width:40ch}
+.painel-mon .estado b{font-weight:650;color:var(--texto)}
+.painel-mon .acoes{display:flex;gap:var(--gap-local);flex-wrap:wrap;margin-top:4px}
+.painel-mon.montando{box-shadow:0 0 0 2px var(--cta)}
+.painel-mon .contador{font-family:var(--mono);font-size:.9375rem;color:var(--teal)}
+
+/* ---------- galeria ---------- */
+.galeria{padding:16px var(--lado) 80px;max-width:1500px;margin:0 auto}
+.abas{display:flex;align-items:flex-end;gap:4px;border-bottom:1px solid var(--borda);margin-bottom:14px;overflow-x:auto;scrollbar-width:thin}
+.grupo{font-family:var(--mono);font-size:.875rem;color:var(--meta);padding:0 6px 12px 0;white-space:nowrap}
+.grupo:not(:first-child){margin-left:22px}
+.aba{min-height:44px;padding:0 14px;border:0;background:none;cursor:pointer;font-weight:600;font-size:1rem;color:var(--meta);border-bottom:2px solid transparent;margin-bottom:-1px;white-space:nowrap}
+.aba[aria-pressed="true"]{color:var(--texto);border-bottom-color:var(--cta)}
+.aba:hover{color:var(--texto)}
+.aba:disabled{opacity:.4;cursor:not-allowed}
+.painel[hidden]{display:none}
+.alvo{font-size:.9375rem;color:var(--meta);margin:0 0 12px;max-width:80ch}
+.alvo:empty{display:none}
+.linha{display:flex;gap:var(--gap-local);flex-wrap:wrap;margin-bottom:14px;align-items:center}
+.linha .chip{min-height:40px;font-size:.9375rem}
+.linha .sep{width:1px;align-self:stretch;margin:6px 4px;background:var(--borda)}
+.busca{display:flex;gap:var(--gap-local);margin-bottom:8px;flex-wrap:wrap}
+.busca .campo{flex:1;min-width:220px;font-family:var(--mono);font-size:.9375rem;min-height:44px}
+.busca .btn{min-height:44px}
+.dica{font-size:.875rem;color:var(--meta);margin:0 0 14px;max-width:80ch}
+.dica code{font-family:var(--mono);color:var(--texto)}
+
+.grade{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(var(--col,150px),1fr))}
+.grade.paisagem{--col:270px}
+.tile{position:relative;padding:0;border:0;background:var(--cartao);border-radius:8px;overflow:hidden;cursor:pointer;aspect-ratio:var(--ar,9/16);
+  box-shadow:0 0 0 1px var(--borda);transition:transform .18s var(--mola),box-shadow .18s var(--mola)}
+.grade.paisagem .tile{--ar:16/9}
+.tile img{width:100%;height:100%;object-fit:cover;display:block}
+.tile:hover{transform:translateY(-2px);box-shadow:0 0 0 2px var(--contorno)}
+.tile.atual{box-shadow:0 0 0 3px var(--cta)}
+.tile .res{position:absolute;right:6px;bottom:6px;padding:2px 7px;border-radius:6px;background:rgb(17 17 17 / .85);font-family:var(--mono);font-size:.875rem;color:var(--texto);opacity:0;transition:opacity .15s}
+.tile:hover .res,.tile:focus-visible .res{opacity:1}
+.tile .nome{position:absolute;left:0;right:0;bottom:0;padding:18px 8px 6px;background:linear-gradient(transparent,rgb(0 0 0 / .85));
+  color:var(--texto);font-size:.875rem;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile .nome + .res{bottom:auto;top:6px}
+.tile .tag{position:absolute;right:6px;top:6px;height:28px;padding:0 8px;border-radius:7px;display:grid;place-items:center;
+  background:rgb(17 17 17 / .84);color:var(--teal);font-size:.875rem;font-weight:600}
+.tile .tag + .tag{top:40px}
+.tile[aria-busy="true"]::after{content:"Baixando";position:absolute;inset:0;display:grid;place-items:center;background:rgb(17 17 17 / .72);color:var(--texto);font-weight:600;font-size:.9375rem}
+/* marcar no modo de rodízio */
+.tile .marca{position:absolute;left:6px;top:6px;width:28px;height:28px;border-radius:7px;display:grid;place-items:center;
+  background:rgb(17 17 17 / .7);box-shadow:inset 0 0 0 2px var(--texto)}
+.tile .marca svg{width:18px;height:18px;opacity:0}
+.tile[aria-pressed="true"]{box-shadow:0 0 0 3px var(--cta)}
+.tile[aria-pressed="true"] .marca{background:var(--cta);box-shadow:none;color:var(--cta-tinta)}
+.tile[aria-pressed="true"] .marca svg{opacity:1}
+.vazio{padding:48px 0;color:var(--meta);text-align:center}
+.mais{display:flex;justify-content:center;margin-top:20px}
+.bloco-site{display:contents}
+
+.toast{position:fixed;left:50%;bottom:24px;z-index:40;transform:translate(-50%,12px);opacity:0;pointer-events:none;display:flex;gap:14px;align-items:center;
+  background:var(--elevado);color:var(--texto);padding:10px 12px 10px 18px;border-radius:12px;box-shadow:0 0 0 1px var(--borda),0 12px 30px -10px rgb(0 0 0 / .7);
+  transition:opacity .2s var(--mola),transform .2s var(--mola);max-width:min(92vw,680px);font-size:.9375rem}
+.toast.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+.toast.erro{box-shadow:0 0 0 1px var(--erro),0 12px 30px -10px rgb(0 0 0 / .7)}
+.toast .btn{min-height:36px}
+.toast:not(.com-volta) .btn{display:none}
+
+@media (max-width:760px){
+  :root{--lado:16px}
+  /* sem backdrop-filter: ele prende o painel fixo do modo dentro do palco */
+  .palco{position:static;flex-direction:column;align-items:stretch;gap:14px;backdrop-filter:none;background:var(--fundo)}
+  .toast{bottom:auto;top:16px}
+  .painel-mon{width:auto}
+  .painel-mon.montando{position:fixed;left:8px;right:8px;bottom:8px;z-index:20;box-shadow:0 0 0 2px var(--cta),0 -10px 30px -10px rgb(0 0 0 / .8)}
+  .galeria{padding-bottom:200px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<header class="topo">
+  <span class="rotulo">Presets</span>
+  <div id="presets" style="display:contents"></div>
+</header>
+
+<section class="palco" aria-label="Seus monitores">
+  <div class="mesa-col">
+    <div class="mesa" id="mesa"></div>
+    <p class="agenda" id="agenda"></p>
+  </div>
+  <div class="painel-mon" id="painel-mon"></div>
+</section>
+
+<section class="galeria">
+  <div class="abas" role="group" aria-label="De onde vem o wallpaper">
+    <span class="grupo">Imagens</span>
+    <button class="aba" type="button" id="aba-local" aria-pressed="true">Minhas imagens</button>
+    <button class="aba" type="button" id="aba-danbooru" aria-pressed="false">Danbooru</button>
+    <button class="aba" type="button" id="aba-yandere" aria-pressed="false">yande.re</button>
+    <span class="grupo">Vídeos</span>
+    <button class="aba" type="button" id="aba-videos" aria-pressed="false" data-video>Meus vídeos</button>
+    <button class="aba" type="button" id="aba-sites" aria-pressed="false" data-video>Buscar nos sites</button>
+  </div>
+  <p class="alvo" id="alvo"></p>
+
+  <div class="painel" id="p-local">
+    <div class="linha" id="pastas"></div>
+    <div class="grade" id="grade-local"></div>
+  </div>
+
+  <div class="painel" id="p-danbooru" hidden>
+    <form class="busca" data-fonte="danbooru">
+      <input class="campo" name="q" placeholder="2b_(nier:automata) video" autocomplete="off" aria-label="Tags do Danbooru">
+      <button class="btn" type="submit">Buscar</button>
+    </form>
+    <p class="dica">Até 2 tags. <code>video</code> traz só vídeos. <code>rating:g</code> filtra e não conta no limite.</p>
+    <div class="grade" data-grade="danbooru"></div>
+    <div class="mais" hidden><button class="btn">Mais resultados</button></div>
+  </div>
+
+  <div class="painel" id="p-yandere" hidden>
+    <form class="busca" data-fonte="yandere">
+      <input class="campo" name="q" placeholder="landscape sky" autocomplete="off" aria-label="Tags do yande.re">
+      <button class="btn" type="submit">Buscar</button>
+    </form>
+    <p class="dica">Tags separadas por espaço. <code>rating:s</code> filtra.</p>
+    <div class="grade" data-grade="yandere"></div>
+    <div class="mais" hidden><button class="btn">Mais resultados</button></div>
+  </div>
+
+  <div class="painel" id="p-videos" hidden>
+    <div class="grade paisagem" id="grade-videos"></div>
+  </div>
+
+  <div class="painel" id="p-sites" hidden>
+    <form class="busca" id="busca-sites">
+      <input class="campo" name="q" placeholder="frieren" autocomplete="off" aria-label="Buscar vídeo nos sites">
+      <button class="btn" type="submit">Buscar</button>
+    </form>
+    <div class="linha" id="chips-sites"></div>
+    <div class="grade paisagem" id="grade-sites"></div>
+    <div class="mais" hidden id="mais-sites"><button class="btn">Mais resultados</button></div>
+  </div>
+</section>
+
+<div class="toast" id="toast" role="status" aria-live="polite"><span class="msg"></span><button class="btn" type="button">Desfazer</button></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
+let estado = null, acervo = [], videos = [], lively = true, sel = 0, pastaFiltro = "", aba = "local";
+let modo = null; // montando rodízio: { id, n, marcadas:Set, inicial:Set, so:false }
+const novaBusca = () => ({ q: "", pagina: 1, posts: [], temMais: false });
+const busca = { danbooru: novaBusca(), yandere: novaBusca() };
+const SITES = ["moewalls", "wallpaperwaifu", "motionbgs", "desktophut"];
+const NOME_SITE = { moewalls: "MoeWalls", wallpaperwaifu: "WallpaperWaifu", motionbgs: "MotionBGs", desktophut: "DesktopHut" };
+const sites = { q: "", retrato: false, filtro: "", ordem: [], por: {} };
+const CHECK = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>`;
+
+async function api(url, corpo) {
+  // nada espera pra sempre: o seletor de pasta espera a pessoa, download tem 3 min, o resto 1 min
+  const ms = url.includes("/pasta/adicionar") ? 0 : /baixar|buscar/.test(url) ? 180000 : 60000;
+  const ctl = new AbortController();
+  const t = ms ? setTimeout(() => ctl.abort(), ms) : 0;
+  let r;
+  try { r = await fetch(url, { ...(corpo === undefined ? {} : { method: "POST", body: JSON.stringify(corpo) }), signal: ctl.signal }); }
+  catch (e) { throw new Error(e.name === "AbortError" ? "O app não respondeu. Feche a janela e abra de novo." : "O app fechou. Abra de novo pelo menu Iniciar."); }
+  finally { clearTimeout(t); }
+  const j = await r.json().catch(() => ({ erro: "resposta inválida" }));
+  if (!r.ok || j.erro) throw new Error(j.erro || "falhou");
+  return j;
+}
+
+/* ---------- aviso com desfazer ---------- */
+let toastT, desfazerFn = null;
+function avisar(msg, erro, desfazer) {
+  const t = $("#toast");
+  t.querySelector(".msg").textContent = msg;
+  t.classList.toggle("erro", !!erro);
+  desfazerFn = desfazer || null;
+  t.classList.toggle("com-volta", !!desfazer);
+  t.classList.add("on");
+  clearTimeout(toastT); toastT = setTimeout(() => { t.classList.remove("on"); desfazerFn = null; }, desfazer ? 8000 : erro ? 6000 : 3200);
+}
+$("#toast .btn").onclick = async () => {
+  const f = desfazerFn; desfazerFn = null; $("#toast").classList.remove("on");
+  if (!f) return;
+  try { await f(); render(); avisar("Desfeito"); } catch (e) { avisar(e.message, true); }
+};
+const erroComum = m => /token|link|botão|página em vez|bytes/.test(m) ? "Não deu pra baixar. O site pode ter mudado." : m;
+
+/* ---------- ajudantes ---------- */
+const mini = (p, s = 400) => `/mini?s=${s}&p=${encodeURIComponent(p)}`;
+const nomeArq = p => p.split("\\").pop();
+const monitorSel = () => estado.monitores[sel];
+const serve = (w, h, m) => (h > w) === (m.orientacao === "retrato") && w * 2 >= m.largura && h * 2 >= m.altura;
+const gira = s => s.tipo === "lista" || s.tipo === "pasta";
+function curta(p) {
+  for (const base of estado.pastas) {
+    const b = base.replace(/\\$/, "");
+    const pai = b.slice(0, b.lastIndexOf("\\") + 1);
+    if (p.toLowerCase().startsWith(pai.toLowerCase())) return p.slice(pai.length);
+  }
+  return p;
+}
+const raizDe = p => estado.pastas.find(b => (p + "\\").toLowerCase().startsWith(b.replace(/\\?$/, "\\").toLowerCase()));
+function proximaTroca() { return new Date().getHours() < 12 ? "12:00" : "00:00"; }
+function selo(s) {
+  if (s.tipo === "lista") return `Rodízio ${s.arquivos.length}`;
+  if (s.tipo === "pasta") return "Rodízio";
+  if (s.tipo === "video") return "Vídeo";
+  return "";
+}
+function frase(s) {
+  const h = proximaTroca();
+  if (s.tipo === "lista") return `<b>Rodízio de ${s.arquivos.length} imagens.</b> Troca às ${h}.`;
+  if (s.tipo === "pasta") return `<b>Rodízio da pasta ${esc(curta(s.pasta))}.</b> Troca às ${h}.`;
+  if (s.tipo === "fixa") return `<b>Imagem fixa.</b> Não troca.`;
+  if (s.tipo === "video") return `<b>Vídeo.</b> Não troca.`;
+  return `<b>Sem escolha.</b> O preset não mexe aqui.`;
+}
+const esc = s => s.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+/* Muda um monitor e oferece desfazer: guarda o slot e a imagem de antes. */
+async function mudar(url, corpo, msg) {
+  const m = estado.monitores.find(x => x.id === corpo.monitor);
+  const antes = { slot: m ? { ...m.slot } : null, atual: m?.atual, id: corpo.monitor };
+  avisar("Trocando...");
+  document.body.classList.add("ocupado");
+  try { estado = await api(url, corpo); } finally { document.body.classList.remove("ocupado"); }
+  render();
+  const desfazer = antes.slot ? async () => {
+    estado = await api("/api/slot", { monitor: antes.id, ...antes.slot, imagem: antes.atual || "" });
+  } : null;
+  avisar(`${msg} Salvo em ${estado.ativo}.`, false, desfazer);
+}
+
+/* ---------- presets ---------- */
+let menuAberto = null;
+function fecharMenu() { if (menuAberto) { menuAberto.remove(); menuAberto = null; } }
+document.addEventListener("click", ev => { if (menuAberto && !ev.target.closest(".menu,.mais-preset")) fecharMenu(); });
+
+function desenharPresets(formulario) {
+  const box = $("#presets");
+  box.innerHTML = "";
+  const travado = !!modo;
+  for (const nome of estado.presets) {
+    const ativo = nome === estado.ativo;
+    const w = el("span", "preset");
+    if (formulario?.tipo === "renomear" && ativo) { box.append(formPreset("renomear", nome)); continue; }
+    const b = el("button", "chip", nome); b.type = "button";
+    b.setAttribute("aria-pressed", ativo);
+    b.disabled = travado && !ativo;
+    b.onclick = async () => {
+      if (ativo) return;
+      b.setAttribute("aria-busy", "true");
+      try { estado = await api("/api/preset/ativar", { nome }); render(); avisar(`Preset ${nome} aplicado`); }
+      catch (e) { avisar(e.message, true); b.removeAttribute("aria-busy"); }
+    };
+    w.append(b);
+    if (ativo && !travado) {
+      const m = el("button", "mais-preset", "···"); m.type = "button";
+      m.setAttribute("aria-label", `Opções do preset ${nome}`); m.setAttribute("aria-haspopup", "menu");
+      m.onclick = ev => { ev.stopPropagation(); menuAberto ? fecharMenu() : abrirMenu(m, nome); };
+      w.append(m);
+    }
+    box.append(w);
+  }
+  if (formulario?.tipo === "novo") box.append(formPreset("novo"));
+  else if (!travado) {
+    const n = el("button", "chip chip-novo", "+ Novo preset"); n.type = "button";
+    n.onclick = () => desenharPresets({ tipo: "novo" });
+    box.append(n);
+  }
+}
+function abrirMenu(botao, nome) {
+  fecharMenu();
+  const r = botao.getBoundingClientRect();
+  const menu = el("div", "menu"); menu.setAttribute("role", "menu");
+  menu.style.left = r.left + "px"; menu.style.top = r.bottom + 6 + "px";
+  const ren = el("button", "", "Renomear"); ren.setAttribute("role", "menuitem");
+  ren.onclick = () => { fecharMenu(); desenharPresets({ tipo: "renomear" }); };
+  menu.append(ren);
+  if (estado.presets.length > 1) {
+    const ap = el("button", "perigo", "Apagar"); ap.setAttribute("role", "menuitem");
+    ap.dataset.agentConfirm = "apaga o preset ativo";
+    let armado = false;
+    ap.onclick = async () => {
+      if (!armado) { armado = true; ap.textContent = `Confirmar: apagar ${nome}`; return; }
+      fecharMenu();
+      try { estado = await api("/api/preset/apagar", { nome }); render(); avisar(`Preset ${nome} apagado. Agora: ${estado.ativo}.`); }
+      catch (e) { avisar(e.message, true); }
+    };
+    menu.append(ap);
+  }
+  document.body.append(menu); menuAberto = menu;
+  ren.focus();
+}
+function formPreset(tipo, nome) {
+  const f = el("form", "form-preset");
+  const i = el("input", "campo"); i.maxLength = 40; i.autocomplete = "off";
+  i.placeholder = "Nome do preset"; i.setAttribute("aria-label", "Nome do preset");
+  if (nome) i.value = nome;
+  const ok = el("button", "btn btn-pri", tipo === "novo" ? "Criar" : "Salvar nome"); ok.type = "submit";
+  const cancela = el("button", "btn btn-quieto", "Cancelar"); cancela.type = "button";
+  cancela.onclick = () => desenharPresets();
+  f.append(i, ok, cancela);
+  if (tipo === "novo") f.append(el("span", "ajuda", "Começa igual ao que está nos monitores agora."));
+  f.onsubmit = async ev => {
+    ev.preventDefault();
+    const v = i.value.trim();
+    if (!v) { i.focus(); return; }
+    try {
+      if (tipo === "novo") { estado = await api("/api/preset/salvar", { nome: v }); render(); avisar(`Preset ${v} criado. O que você mudar agora fica nele.`); }
+      else { estado = await api("/api/preset/renomear", { nome, novo: v }); render(); avisar(`Preset renomeado pra ${v}`); }
+    } catch (e) { avisar(e.message, true); i.focus(); }
+  };
+  i.addEventListener("keydown", ev => { if (ev.key === "Escape") { ev.stopPropagation(); desenharPresets(); } });
+  setTimeout(() => { i.focus(); i.select(); });
+  return f;
+}
+
+/* ---------- palco ---------- */
+function desenharMesa() {
+  const ms = estado.monitores;
+  const x0 = Math.min(...ms.map(m => m.x)), y0 = Math.min(...ms.map(m => m.y));
+  const x1 = Math.max(...ms.map(m => m.x + m.largura)), y1 = Math.max(...ms.map(m => m.y + m.altura));
+  const W = x1 - x0, H = y1 - y0;
+  const mesa = $("#mesa");
+  const largura = Math.min(mesa.parentElement.clientWidth, 900);
+  const escala = Math.min(largura / W, (innerWidth <= 760 ? 170 : 200) / H);
+  mesa.style.width = W * escala + "px"; mesa.style.height = H * escala + "px";
+  mesa.innerHTML = "";
+  ms.forEach((m, i) => {
+    const b = el("button", "monitor"); b.type = "button";
+    b.setAttribute("aria-pressed", i === sel);
+    b.disabled = !!modo && i !== sel;
+    const g = W * escala * 0.006;
+    Object.assign(b.style, { left: (m.x - x0) * escala + g + "px", top: (m.y - y0) * escala + "px", width: m.largura * escala - 2 * g + "px", height: m.altura * escala + "px" });
+    const img = new Image(); img.alt = "";
+    img.onload = () => img.classList.add("ok");
+    const mostra = m.slot.tipo === "video" ? m.slot.arquivo : m.atual;
+    if (mostra) img.src = mini(mostra, 600) + "&t=" + encodeURIComponent(mostra);
+    b.append(img, el("span", "num", m.n));
+    const s = selo(m.slot);
+    if (s) b.append(el("span", "selo", s));
+    b.setAttribute("aria-label", `Monitor ${m.n}, ${m.orientacao}. ${frase(m.slot).replace(/<[^>]+>/g, "")}`);
+    b.onclick = () => { sel = i; render(false); };
+    mesa.append(b);
+  });
+  // o que acontece sozinho
+  const ag = $("#agenda"); ag.innerHTML = "";
+  const giram = ms.filter(m => gira(m.slot));
+  if (!giram.length) { ag.append(el("span", "", "Nada troca sozinho.")); return; }
+  const lista = giram.map(m => m.n);
+  const quem = lista.length === 1 ? `Monitor ${lista[0]} troca` : `Monitores ${lista.slice(0, -1).join(", ")} e ${lista.at(-1)} trocam`;
+  ag.append(el("span", "", `${quem} às ${proximaTroca()}.`));
+  if (!modo) {
+    const t = el("button", "btn btn-quieto", "Trocar agora"); t.type = "button";
+    t.onclick = async () => { t.setAttribute("aria-busy", "true"); try { estado = await api("/api/proximo", {}); render(); avisar("Rodízios trocados"); } catch (e) { avisar(e.message, true); } };
+    ag.append(t);
+  }
+}
+
+function desenharPainel() {
+  const m = monitorSel();
+  const p = $("#painel-mon");
+  p.innerHTML = "";
+  p.classList.toggle("montando", !!modo);
+  const cab = el("div", "cab");
+  cab.append(el("h2", "", modo ? `Rodízio do monitor ${m.n}` : `Monitor ${m.n}`), el("span", "spec", `${m.largura}×${m.altura}`));
+  p.append(cab);
+  const acoes = el("div", "acoes");
+  const botao = (txt, cls, fn) => { const b = el("button", "btn" + (cls ? " " + cls : ""), txt); b.type = "button"; b.onclick = fn; acoes.append(b); return b; };
+
+  if (modo) {
+    const n = modo.marcadas.size;
+    p.append(el("p", "contador", n < 2 ? (n ? `${n} marcada. Marque pelo menos 2.` : "Marque pelo menos 2") : `${n} marcadas`));
+    p.append(el("p", "estado", "Clique nas imagens pra marcar. Só elas trocam, a cada 12 horas."));
+    const cancelar = botao("Cancelar", "", () => sairModo(cancelar));
+    const salvar = botao("Salvar rodízio", "btn-pri", salvarRodizio);
+    salvar.disabled = n < 2;
+    p.append(acoes);
+    return;
+  }
+  const est = el("p", "estado"); est.innerHTML = frase(m.slot); p.append(est);
+  if (gira(m.slot)) {
+    botao("Próxima", "", async ev => { ev.currentTarget.setAttribute("aria-busy", "true"); try { estado = await api("/api/proximo", { monitor: m.id }); render(); } catch (e) { avisar(e.message, true); } });
+  }
+  botao(m.slot.tipo === "lista" ? "Editar rodízio" : "Montar rodízio", "", entrarModo);
+  if (gira(m.slot) && m.atual) {
+    botao("Fixar a atual", "btn-quieto", () => mudar("/api/slot", { monitor: m.id, tipo: "fixa", arquivo: m.atual }, `Monitor ${m.n}: imagem fixa.`).catch(e => avisar(e.message, true)));
+  }
+  p.append(acoes);
+}
+
+/* ---------- modo de montar rodízio ---------- */
+function entrarModo() {
+  const m = monitorSel();
+  const ini = m.slot.tipo === "lista" ? m.slot.arquivos : (m.atual && acervo.some(i => i.caminho.toLowerCase() === m.atual.toLowerCase()) && serve(...dimDe(m.atual), m) ? [m.atual] : []);
+  modo = { id: m.id, n: m.n, marcadas: new Set(ini), inicial: new Set(ini), so: false };
+  if (aba !== "local" && aba !== "danbooru" && aba !== "yandere") aba = "local";
+  render();
+  avisar("Marque as imagens do rodízio. Esc cancela.");
+}
+function dimDe(c) { const i = acervo.find(x => x.caminho.toLowerCase() === c.toLowerCase()); return i ? [i.largura, i.altura] : [0, 0]; }
+const mudouModo = () => modo && (modo.marcadas.size !== modo.inicial.size || [...modo.marcadas].some(x => !modo.inicial.has(x)));
+let descartarT;
+function sairModo(botao) {
+  if (mudouModo() && botao && botao.dataset.armado !== "1") {
+    botao.dataset.armado = "1"; botao.textContent = "Descartar mudanças?";
+    clearTimeout(descartarT); descartarT = setTimeout(() => { if (botao.isConnected) { botao.dataset.armado = ""; botao.textContent = "Cancelar"; } }, 4000);
+    return;
+  }
+  modo = null; render();
+}
+async function salvarRodizio() {
+  const n = modo.marcadas.size, id = modo.id, num = modo.n;
+  try {
+    await mudar("/api/slot", { monitor: id, tipo: "lista", arquivos: [...modo.marcadas] }, `Monitor ${num}: rodízio de ${n} imagens.`);
+    modo = null; render();
+  } catch (e) { avisar(e.message, true); }
+}
+function alternar(caminho, tile) {
+  if (modo.marcadas.has(caminho)) modo.marcadas.delete(caminho); else modo.marcadas.add(caminho);
+  tile?.setAttribute("aria-pressed", modo.marcadas.has(caminho));
+  desenharPainel();
+  if (modo.so) desenharLocal();
+  else desenharPastas(acervo.filter(i => serve(i.largura, i.altura, monitorSel())));
+}
+
+/* ---------- galeria: minhas imagens ---------- */
+function desenharAlvo() {
+  const m = monitorSel(), a = $("#alvo");
+  a.textContent = "";
+  if (aba === "videos" || aba === "sites") {
+    if (!lively) a.innerHTML = `O Lively não está instalado, então vídeo não toca. Instale com <code>winget install rocksdanister.LivelyWallpaper</code>.`;
+    else if (m.orientacao === "retrato") a.textContent = `O monitor ${m.n} é em pé: vídeo sem o selo "em pé" sai cortado nele.`;
+  }
+}
+function desenharPastas(cabem) {
+  const contagem = new Map();
+  for (const i of cabem) contagem.set(i.pasta, (contagem.get(i.pasta) || 0) + 1);
+  const box = $("#pastas");
+  box.innerHTML = "";
+  const chip = (rot, n, pressionado, fn) => {
+    const b = el("button", "chip"); b.type = "button";
+    b.append(el("span", "", rot)); if (n != null) b.append(el("span", "n", n));
+    b.setAttribute("aria-pressed", pressionado); b.onclick = fn;
+    box.append(b); return b;
+  };
+  if (modo) chip("Marcadas", modo.marcadas.size, modo.so, () => { modo.so = !modo.so; desenharLocal(); });
+  chip("Todas", cabem.length, !pastaFiltro && !modo?.so, () => { pastaFiltro = ""; if (modo) modo.so = false; desenharLocal(); });
+  [...contagem.keys()].sort().forEach(p => chip(curta(p), contagem.get(p), pastaFiltro === p && !modo?.so, () => { pastaFiltro = p; if (modo) modo.so = false; desenharLocal(); }));
+  const novo = el("button", "chip chip-novo", "+ Pasta"); novo.type = "button";
+  novo.onclick = adicionarPasta; box.append(novo);
+
+  if (!pastaFiltro || modo?.so) return;
+  box.append(el("span", "sep"));
+  const m = monitorSel();
+  if (modo) {
+    const daPasta = cabem.filter(i => i.pasta === pastaFiltro);
+    const b = el("button", "btn", `Marcar todas (${daPasta.length})`); b.type = "button";
+    b.onclick = () => { daPasta.forEach(i => modo.marcadas.add(i.caminho)); desenharLocal(); desenharPainel(); };
+    const u = el("button", "btn", "Usar a pasta inteira"); u.type = "button";
+    u.title = "Imagem nova nesta pasta entra no rodízio sozinha";
+    u.onclick = async () => {
+      const id = modo.id, num = modo.n;
+      try { await mudar("/api/slot", { monitor: id, tipo: "pasta", pasta: pastaFiltro }, `Monitor ${num}: rodízio da pasta ${curta(pastaFiltro)}.`); modo = null; render(); }
+      catch (e) { avisar(e.message, true); }
+    };
+    box.append(b, u);
+    return;
+  }
+  const raiz = raizDe(pastaFiltro);
+  if (raiz && estado.pastas.length > 1) {
+    const nome = nomeArq(raiz.replace(/\\$/, ""));
+    const t = el("button", "btn btn-quieto", `Tirar ${nome} do acervo`); t.type = "button";
+    t.dataset.agentConfirm = "tira a pasta do acervo";
+    let armado = false;
+    t.onclick = async () => {
+      if (!armado) { armado = true; t.textContent = `Confirmar: tirar ${nome}. Os arquivos ficam no PC.`; setTimeout(() => { if (t.isConnected) { armado = false; t.textContent = `Tirar ${nome} do acervo`; } }, 5000); return; }
+      try {
+        estado = await api("/api/pasta/remover", { pasta: raiz });
+        acervo = (await api("/api/acervo")).imagens; pastaFiltro = "";
+        render(); avisar(`Pasta ${nome} saiu do acervo. Os arquivos continuam no PC.`);
+      } catch (e) { avisar(e.message, true); }
+    };
+    box.append(t);
+  }
+}
+async function adicionarPasta(ev) {
+  const b = ev.currentTarget; b.setAttribute("aria-busy", "true"); b.textContent = "Escolhendo pasta...";
+  try {
+    const r = await api("/api/pasta/adicionar", {});
+    if (!r.cancelado) {
+      estado = r; acervo = (await api("/api/acervo")).imagens;
+      const n = acervo.filter(i => (i.caminho.toLowerCase() + "").startsWith(r.adicionada.toLowerCase() + "\\")).length;
+      const nome = nomeArq(r.adicionada);
+      const m = monitorSel();
+      const daqui = acervo.find(i => i.caminho.toLowerCase().startsWith(r.adicionada.toLowerCase() + "\\") && serve(i.largura, i.altura, m));
+      if (daqui) pastaFiltro = daqui.pasta;
+      render(); avisar(`Pasta ${nome}: ${n} imagens.`);
+      return;
+    }
+  } catch (e) { avisar(e.message === "essa pasta já está no acervo" ? "Essa pasta já está aqui." : e.message, true); }
+  desenharLocal();
+}
+function desenharLocal() {
+  const m = monitorSel();
+  const cabem = acervo.filter(i => serve(i.largura, i.altura, m));
+  if (pastaFiltro && !cabem.some(i => i.pasta === pastaFiltro)) pastaFiltro = "";
+  desenharPastas(cabem);
+  let lista = pastaFiltro ? cabem.filter(i => i.pasta === pastaFiltro) : cabem;
+  if (modo?.so) lista = acervo.filter(i => modo.marcadas.has(i.caminho));
+  const grade = $("#grade-local");
+  grade.className = "grade " + m.orientacao;
+  grade.innerHTML = "";
+  if (!lista.length) {
+    const forma = m.orientacao === "retrato" ? "em pé" : "deitada";
+    grade.innerHTML = modo?.so ? `<p class="vazio">Nenhuma marcada ainda.</p>` : `<p class="vazio">Nenhuma imagem ${forma} que sirva no monitor ${m.n}. Busque no Danbooru ou adicione uma pasta.</p>`;
+    return;
+  }
+  const frag = document.createDocumentFragment();
+  for (const i of lista) {
+    const b = el("button", "tile"); b.type = "button";
+    b.title = curta(i.caminho);
+    b.innerHTML = `<img loading="lazy" decoding="async" alt=""><span class="res">${i.largura}×${i.altura}</span>`;
+    b.firstChild.src = mini(i.caminho);
+    if (modo) {
+      const mk = el("span", "marca"); mk.innerHTML = CHECK; b.append(mk);
+      b.setAttribute("aria-pressed", modo.marcadas.has(i.caminho));
+      b.setAttribute("aria-label", `Marcar ${nomeArq(i.caminho)} no rodízio`);
+      b.onclick = () => alternar(i.caminho, b);
+    } else {
+      if (i.caminho.toLowerCase() === (m.atual || "").toLowerCase()) b.classList.add("atual");
+      b.setAttribute("aria-label", `Pôr ${nomeArq(i.caminho)} no monitor ${m.n}`);
+      b.onclick = () => fixar(m, i.caminho);
+    }
+    frag.append(b);
+  }
+  grade.append(frag);
+}
+function fixar(m, caminho) {
+  const saiu = m.slot.tipo === "lista" ? ` O rodízio de ${m.slot.arquivos.length} saiu.` : m.slot.tipo === "pasta" ? " O rodízio da pasta saiu." : "";
+  return mudar("/api/aplicar", { monitor: m.id, arquivo: caminho }, `Monitor ${m.n}: imagem fixa.${saiu}`).catch(e => avisar(e.message, true));
+}
+
+/* ---------- vídeos ---------- */
+function tileVideo(rotulo, titulo, src, res, tags = []) {
+  const b = el("button", "tile"); b.type = "button";
+  b.setAttribute("aria-label", rotulo);
+  b.title = titulo;
+  b.innerHTML = `<img loading="lazy" decoding="async" alt=""><span class="nome"></span>${res ? `<span class="res">${res}</span>` : ""}`;
+  b.querySelector("img").src = src;
+  b.querySelector(".nome").textContent = titulo;
+  for (const t of tags) b.append(el("span", "tag", t));
+  return b;
+}
+function tocar(m, url, corpo, msg) {
+  return mudar(url, corpo, msg).then(async () => { videos = (await api("/api/videos")).videos; if (aba === "videos") desenharVideos(); });
+}
+function desenharVideos() {
+  const m = monitorSel();
+  const grade = $("#grade-videos");
+  grade.innerHTML = "";
+  if (!videos.length) { grade.innerHTML = `<p class="vazio">Nenhum vídeo nas suas pastas ainda. Busque nos sites.</p>`; return; }
+  for (const v of videos) {
+    const nome = nomeArq(v.caminho).replace(/\.(mp4|webm)$/i, "");
+    const b = tileVideo(`Tocar ${nome} no monitor ${m.n}`, nome, mini(v.caminho));
+    if (m.slot.tipo === "video" && m.slot.arquivo.toLowerCase() === v.caminho.toLowerCase()) b.classList.add("atual");
+    b.onclick = async () => {
+      b.setAttribute("aria-busy", "true");
+      try { await mudar("/api/video", { monitor: m.id, arquivo: v.caminho }, `Monitor ${m.n}: tocando ${nome}.`); }
+      catch (e) { avisar(e.message, true); }
+      b.removeAttribute("aria-busy");
+    };
+    grade.append(b);
+  }
+}
+
+/* ---------- busca nos sites de vídeo (uma busca, quatro sites) ---------- */
+async function buscarSites(mais) {
+  const m = monitorSel();
+  if (!mais) {
+    sites.retrato = m.orientacao === "retrato"; sites.filtro = ""; sites.ordem = [];
+    for (const s of SITES) sites.por[s] = { status: "buscando", posts: [], pagina: 0, temMais: false };
+  }
+  const alvo = mais ? SITES.filter(s => sites.por[s].temMais && (!sites.filtro || sites.filtro === s)) : SITES;
+  const q = sites.q;
+  desenharSites();
+  await Promise.all(alvo.map(async s => {
+    const st = sites.por[s];
+    st.status = "buscando"; desenharChipsSites();
+    try {
+      const j = await api(`/api/buscar?fonte=${s}&pagina=${st.pagina + 1}&q=${encodeURIComponent(q)}${sites.retrato ? "&retrato=1" : ""}`);
+      if (q !== sites.q) return;
+      st.pagina++; st.temMais = j.tem_mais; st.status = "ok";
+      const novos = j.posts.map(p => ({ ...p, site: s }));
+      st.posts = st.posts.concat(novos);
+      if (!sites.ordem.includes(s)) sites.ordem.push(s);
+      acrescentarTiles(novos);
+    } catch { st.status = "erro"; }
+    desenharChipsSites();
+    $("#mais-sites").hidden = !SITES.some(x => sites.por[x].temMais && (!sites.filtro || sites.filtro === x));
+  }));
+}
+function desenharChipsSites() {
+  const box = $("#chips-sites"); box.innerHTML = "";
+  if (!sites.q) return;
+  const chip = (rot, valor) => {
+    const b = el("button", "chip"); b.type = "button";
+    b.append(el("span", "", rot));
+    if (valor) {
+      const st = sites.por[valor];
+      b.append(el("span", "n", st.status === "buscando" ? "buscando..." : st.status === "erro" ? "não respondeu" : st.posts.length));
+    }
+    b.setAttribute("aria-pressed", sites.filtro === valor);
+    b.onclick = () => { sites.filtro = valor; desenharSites(); };
+    box.append(b);
+  };
+  chip("Todos", "");
+  SITES.forEach(s => chip(NOME_SITE[s], s));
+}
+function tileSite(p) {
+  const m = monitorSel();
+  const tags = [];
+  if (p.altura > p.largura) tags.push("em pé");
+  const b = tileVideo(`Baixar ${p.titulo} e tocar no monitor ${m.n}`, `${p.titulo} · ${NOME_SITE[p.site]}`, "/remota?u=" + encodeURIComponent(p.miniatura), p.largura ? `${p.largura}×${p.altura}` : "", tags);
+  b.dataset.site = p.site;
+  b.onclick = async () => {
+    const m = monitorSel();
+    b.setAttribute("aria-busy", "true");
+    try { await tocar(m, "/api/baixar-video", { fonte: p.site, pagina: p.pagina, monitor: m.id }, `Baixado e tocando no monitor ${m.n}. Está em Meus vídeos.`); }
+    catch (e) { avisar(erroComum(e.message), true); }
+    b.removeAttribute("aria-busy");
+  };
+  return b;
+}
+function acrescentarTiles(novos) {
+  if (aba !== "sites") return;
+  const grade = $("#grade-sites");
+  grade.querySelector(".vazio")?.remove();
+  for (const p of novos) if (!sites.filtro || sites.filtro === p.site) grade.append(tileSite(p));
+  vazioSites();
+}
+function vazioSites() {
+  const grade = $("#grade-sites");
+  if (grade.querySelector(".tile")) return;
+  grade.querySelector(".vazio")?.remove();
+  const ainda = SITES.some(s => sites.por[s]?.status === "buscando");
+  grade.insertAdjacentHTML("beforeend", `<p class="vazio">${!sites.q ? "Busque por nome, em inglês: frieren, 2b, genshin." : ainda ? "Buscando nos sites..." : "Nada com esse nome nos sites."}</p>`);
+}
+function desenharSites() {
+  desenharChipsSites();
+  const grade = $("#grade-sites"); grade.innerHTML = "";
+  // ordem de chegada: o que já está na tela não muda de lugar
+  for (const s of sites.ordem) if (!sites.filtro || sites.filtro === s) for (const p of sites.por[s].posts) grade.append(tileSite(p));
+  vazioSites();
+  $("#mais-sites").hidden = !sites.q || !SITES.some(x => sites.por[x]?.temMais && (!sites.filtro || sites.filtro === x));
+}
+$("#busca-sites").onsubmit = ev => { ev.preventDefault(); const q = ev.target.q.value.trim(); if (!q) return; sites.q = q; buscarSites(false); };
+$("#mais-sites .btn").onclick = () => buscarSites(true);
+
+/* ---------- danbooru e yande.re ---------- */
+function desenharBusca(fonte) {
+  const m = monitorSel();
+  const st = busca[fonte];
+  const painel = $("#p-" + fonte);
+  const grade = painel.querySelector(".grade");
+  grade.innerHTML = "";
+  grade.className = "grade " + m.orientacao;
+  // vídeo aparece em qualquer monitor; imagem só se serve. No modo de rodízio, só imagem.
+  const cabem = st.posts.filter(p => modo ? !p.video && serve(p.largura, p.altura, m) : p.video || serve(p.largura, p.altura, m));
+  if (!st.q) grade.innerHTML = `<p class="vazio">Busque por tag pra ver o que serve no monitor ${m.n}.</p>`;
+  else if (!cabem.length) grade.innerHTML = `<p class="vazio">${st.posts.length} resultados, nenhum serve no monitor ${m.n}. Tente outra tag ou peça mais resultados.</p>`;
+  for (const p of cabem) {
+    const b = el("button", "tile"); b.type = "button";
+    b.title = p.tags.trim();
+    b.innerHTML = `<img loading="lazy" decoding="async" alt=""><span class="res">${p.largura}×${p.altura}</span>${p.video ? `<span class="tag">Vídeo</span>` : ""}`;
+    b.firstChild.src = "/remota?u=" + encodeURIComponent(p.miniatura);
+    if (modo) {
+      const mk = el("span", "marca"); mk.innerHTML = CHECK; b.append(mk);
+      b.setAttribute("aria-pressed", !!p.baixada && modo.marcadas.has(p.baixada));
+      b.setAttribute("aria-label", `Baixar a imagem ${p.id} e marcar no rodízio`);
+    } else b.setAttribute("aria-label", p.video ? `Baixar o vídeo ${p.id} e tocar no monitor ${m.n}` : `Baixar a imagem ${p.id} e pôr no monitor ${m.n}`);
+    b.onclick = async () => {
+      const m = monitorSel();
+      b.setAttribute("aria-busy", "true");
+      try {
+        if (modo) {
+          if (!p.baixada) { p.baixada = (await api("/api/baixar", { fonte, id: p.id, so_baixar: true })).arquivo; acervo = (await api("/api/acervo")).imagens; }
+          alternar(p.baixada, b);
+          if (modo.marcadas.has(p.baixada)) avisar("Baixada e marcada.");
+        } else if (p.video) {
+          await tocar(m, "/api/baixar", { fonte, id: p.id, monitor: m.id }, `Baixado e tocando no monitor ${m.n}. Está em Meus vídeos.`);
+        } else {
+          await mudar("/api/baixar", { fonte, id: p.id, monitor: m.id }, `Baixada e fixa no monitor ${m.n}. Está em Minhas imagens.`);
+          acervo = (await api("/api/acervo")).imagens;
+        }
+      } catch (e) { avisar(erroComum(e.message), true); }
+      b.removeAttribute("aria-busy");
+    };
+    grade.append(b);
+  }
+  painel.querySelector(".mais").hidden = !st.q || !st.temMais;
+}
+async function rodarBusca(fonte, mais) {
+  const st = busca[fonte];
+  const painel = $("#p-" + fonte);
+  const botao = mais ? painel.querySelector(".mais .btn") : painel.querySelector(".busca .btn");
+  botao.setAttribute("aria-busy", "true");
+  try {
+    const pagina = mais ? st.pagina + 1 : 1;
+    const j = await api(`/api/buscar?fonte=${fonte}&pagina=${pagina}&q=${encodeURIComponent(st.q)}`);
+    st.posts = mais ? st.posts.concat(j.posts) : j.posts;
+    st.pagina = pagina;
+    st.temMais = j.tem_mais;
+    desenharBusca(fonte);
+  } catch (e) { avisar(e.message, true); }
+  botao.removeAttribute("aria-busy");
+}
+document.querySelectorAll(".busca[data-fonte]").forEach(f => {
+  const fonte = f.dataset.fonte;
+  f.onsubmit = ev => { ev.preventDefault(); busca[fonte].q = f.q.value.trim(); if (busca[fonte].q) rodarBusca(fonte, false); };
+  $("#p-" + fonte).querySelector(".mais .btn").onclick = () => rodarBusca(fonte, true);
+});
+
+/* ---------- abas ---------- */
+const abas = ["local", "danbooru", "yandere", "videos", "sites"];
+function mostrarAba(nome) { aba = nome; desenharGaleria(); }
+abas.forEach(a => { $("#aba-" + a).onclick = () => mostrarAba(a); });
+function desenharGaleria() {
+  for (const a of abas) {
+    const b = $("#aba-" + a);
+    b.setAttribute("aria-pressed", a === aba);
+    b.disabled = !!modo && b.hasAttribute("data-video");
+    b.title = b.disabled ? "Rodízio é só de imagem" : "";
+    $("#p-" + a).hidden = a !== aba;
+  }
+  desenharAlvo();
+  if (aba === "local") desenharLocal();
+  else if (aba === "videos") desenharVideos();
+  else if (aba === "sites") {
+    // monitor em pé pede vídeo em pé: refaz a busca se a orientação mudou
+    if (sites.q && sites.retrato !== (monitorSel().orientacao === "retrato")) buscarSites(false); else desenharSites();
+  }
+  else desenharBusca(aba);
+}
+
+function render() {
+  desenharPresets();
+  desenharMesa();
+  desenharPainel();
+  desenharGaleria();
+}
+
+/* ---------- teclado ---------- */
+document.addEventListener("keydown", ev => {
+  if (ev.target.closest("input")) return;
+  if (ev.key === "Escape") {
+    if (menuAberto) { fecharMenu(); return; }
+    if (modo) { const c = [...document.querySelectorAll("#painel-mon .btn")].find(b => /Cancelar|Descartar/.test(b.textContent)); sairModo(c); }
+    return;
+  }
+  if (!modo && /^[1-9]$/.test(ev.key) && estado && +ev.key <= estado.monitores.length) { sel = +ev.key - 1; render(false); }
+});
+
+/* ---------- vida da janela ---------- */
+setInterval(() => fetch("/ping").catch(() => {}), 4000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) fetch("/ping").catch(() => {}); });
+fetch("/ping");
+addEventListener("resize", () => estado && desenharMesa());
+
+(async () => {
+  try {
+    const [e, a, v] = await Promise.all([api("/api/estado"), api("/api/acervo"), api("/api/videos")]);
+    estado = e; acervo = a.imagens; videos = v.videos; lively = v.lively;
+    sel = Math.max(0, estado.monitores.findIndex(m => m.orientacao === "paisagem"));
+    render();
+  } catch (e) { avisar(e.message, true); }
+})();
+</script>
+</body>
+</html>

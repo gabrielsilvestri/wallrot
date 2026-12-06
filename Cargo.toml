@@ -1,0 +1,29 @@
+[package]
+name = "wallrot"
+version = "0.1.0"
+edition = "2024"
+description = "Per-monitor wallpaper manager for Windows: a different wallpaper on each monitor (portrait and landscape), presets, rotations you build yourself and animated video wallpapers. Lightweight, free Wallpaper Engine alternative."
+license = "MIT"
+repository = "https://github.com/gabrielsilvestri/wallrot"
+homepage = "https://github.com/gabrielsilvestri/wallrot"
+readme = "README.md"
+keywords = ["wallpaper", "multi-monitor", "windows", "live-wallpaper", "desktop"]
+categories = ["gui", "multimedia::images"]
+
+[dependencies]
+imagesize = "0.15.0"
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.154"
+tiny_http = "0.12.0"
+ureq = { version = "3.6.0", default-features = false, features = ["native-tls"] }
+windows = { version = "0.101.0", features = ["Win32_UI_Shell", "Win32_System_Com", "Win32_Foundation", "Win32_Graphics_Gdi", "Win32_UI_Shell_Common", "Win32_Graphics_Imaging", "Win32_System_Com_StructuredStorage", "Win32_UI_WindowsAndMessaging"] }
+
+[build-dependencies]
+embed-resource = "3.0"
+
+[profile.release]
+opt-level = "s"
+lto = true
+strip = true
+panic = "abort"
+codegen-units = 1
