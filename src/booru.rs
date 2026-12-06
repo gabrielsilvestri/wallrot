@@ -1,5 +1,7 @@
-// Busca e download no Danbooru e no yande.re, pela API pública de tags de cada um.
-// Vídeo do Danbooru vira wallpaper animado.
+// Busca e download nos boorus (Danbooru, yande.re, Gelbooru, Sakugabooru), pela API pública de tags
+// de cada um. Vídeo (Danbooru, Gelbooru, Sakugabooru) vira wallpaper animado.
+// O Gelbooru pode pedir chave: a linha "&api_key=...&user_id=..." da página de opções da conta vai
+// num gelbooru.txt ao lado do exe.
 
 use std::fs;
 use std::io;
@@ -34,6 +36,8 @@ pub fn agente() -> &'static Agent {
 pub enum Fonte {
     Danbooru,
     Yandere,
+    Gelbooru,
+    Sakugabooru,
 }
 
 impl Fonte {
@@ -41,6 +45,8 @@ impl Fonte {
         match nome {
             "danbooru" => Some(Self::Danbooru),
             "yandere" => Some(Self::Yandere),
+            "gelbooru" => Some(Self::Gelbooru),
+            "sakugabooru" => Some(Self::Sakugabooru),
             _ => None,
         }
     }
@@ -48,9 +54,46 @@ impl Fonte {
         match self {
             Self::Danbooru => "danbooru",
             Self::Yandere => "yandere",
+            Self::Gelbooru => "gelbooru",
+            Self::Sakugabooru => "sakugabooru",
         }
     }
+    /// Moebooru: yande.re e Sakugabooru têm a mesma API.
+    fn moebooru(self) -> Option<&'static str> {
+        match self {
+            Self::Yandere => Some("https://yande.re"),
+            Self::Sakugabooru => Some("https://www.sakugabooru.com"),
+            _ => None,
+        }
+    }
+}
 
+/// "&api_key=...&user_id=..." do gelbooru.txt, se existir.
+fn chave_gelbooru() -> String {
+    fs::read_to_string(dados::dir_exe().join("gelbooru.txt"))
+        .map(|t| t.trim().to_owned())
+        .ok()
+        .filter(|t| t.starts_with('&') && !t.contains(char::is_whitespace))
+        .unwrap_or_default()
+}
+
+/// Erro de rede do Gelbooru em frase que a pessoa entende (o site é bloqueado em algumas redes).
+fn erro_de(fonte: Fonte, e: String) -> String {
+    // 11001/11004: o nome não resolve; 10061: conexão recusada (bloqueio por hosts aponta pra 0.0.0.0)
+    let rede = ["resolve", "dns", "connect", "host", "refused", "os error 11001", "os error 11004", "os error 10061"]
+        .iter()
+        .any(|p| e.to_lowercase().contains(p));
+    match fonte {
+        Fonte::Gelbooru if rede => "o Gelbooru não abre neste PC: o site está bloqueado na rede ou fora do ar".into(),
+        Fonte::Gelbooru if e.contains("401") || e.contains("403") => {
+            "o Gelbooru pediu chave: ponha a linha &api_key=...&user_id=... da sua conta num gelbooru.txt ao lado do wallrot.exe".into()
+        }
+        _ => e,
+    }
+}
+
+fn ext_de(url: &str) -> String {
+    url.rsplit('/').next().and_then(|n| n.rsplit_once('.')).map(|(_, e)| e.to_lowercase()).unwrap_or_default()
 }
 
 #[derive(Serialize)]
@@ -133,9 +176,14 @@ fn post_de(fonte: Fonte, p: &Value) -> Option<Post> {
                 ext,
             })
         }
-        Fonte::Yandere => {
+        Fonte::Yandere | Fonte::Sakugabooru => {
             let ext = s("file_ext");
-            if !["jpg", "jpeg", "png", "webp"].contains(&ext.as_str()) {
+            let aceitas: &[&str] = if matches!(fonte, Fonte::Sakugabooru) {
+                &["jpg", "jpeg", "png", "webp", "mp4", "webm"]
+            } else {
+                &["jpg", "jpeg", "png", "webp"]
+            };
+            if !aceitas.contains(&ext.as_str()) {
                 return None;
             }
             Some(Post {
@@ -144,12 +192,45 @@ fn post_de(fonte: Fonte, p: &Value) -> Option<Post> {
                 largura: n("width"),
                 altura: n("height"),
                 tags: s("tags"),
-                video: false,
+                video: dados::eh_video(&format!("x.{ext}")),
+                arquivo,
+                ext,
+            })
+        }
+        Fonte::Gelbooru => {
+            let ext = ext_de(&arquivo);
+            if !["jpg", "jpeg", "png", "webp", "mp4", "webm"].contains(&ext.as_str()) {
+                return None;
+            }
+            // vídeo do Gelbooru não tem preview_url de imagem em alguns posts: cai no sample
+            let mini = [s("preview_url"), s("sample_url")].into_iter().find(|u| !u.is_empty() && !dados::eh_video(u)).unwrap_or_default();
+            Some(Post {
+                id: n("id") as u64,
+                miniatura: mini,
+                largura: n("width"),
+                altura: n("height"),
+                tags: s("tags"),
+                video: dados::eh_video(&format!("x.{ext}")),
                 arquivo,
                 ext,
             })
         }
     }
+}
+
+/// Posts da resposta do Gelbooru: {"@attributes":{...,"count":N},"post":[...]} (sem "post" quando vazio).
+fn posts_gelbooru(v: &Value) -> (Vec<Value>, i64) {
+    let total = v.pointer("/@attributes/count").and_then(Value::as_i64).unwrap_or(0);
+    let lista = match v.get("post") {
+        Some(Value::Array(a)) => a.clone(),
+        Some(p @ Value::Object(_)) => vec![p.clone()],
+        _ => Vec::new(),
+    };
+    (lista, total)
+}
+
+fn url_gelbooru(extra: &str) -> String {
+    format!("https://gelbooru.com/index.php?page=dapi&s=post&q=index&json=1{extra}{}", chave_gelbooru())
 }
 
 /// Devolve os posts que passaram na trava e se a API tem mais páginas (contado antes do filtro).
@@ -160,14 +241,20 @@ pub fn buscar(fonte: Fonte, entrada: &str, pagina: u32) -> Result<(Vec<Post>, bo
         return Err("o Danbooru sem conta aceita no máximo 2 tags por busca (rating: não conta)".into());
     }
     let q = tags.join(" ");
-    let url = match fonte {
-        Fonte::Danbooru => format!(
+    if let Fonte::Gelbooru = fonte {
+        // pid começa em 0
+        let url = url_gelbooru(&format!("&limit=100&pid={}&tags={}", pagina - 1, codificar(q.trim())));
+        let v = get_json(&url).map_err(|e| erro_de(fonte, e))?;
+        let (lista, total) = posts_gelbooru(&v);
+        let tem_mais = total > pagina as i64 * 100;
+        return Ok((lista.iter().filter_map(|p| post_de(fonte, p)).collect(), tem_mais));
+    }
+    let url = match fonte.moebooru() {
+        Some(base) => format!("{base}/post.json?limit=100&page={pagina}&tags={}", codificar(q.trim())),
+        None => format!(
             "https://danbooru.donmai.us/posts.json?limit=100&page={pagina}&tags={}",
             codificar(q.trim())
         ),
-        Fonte::Yandere => {
-            format!("https://yande.re/post.json?limit=100&page={pagina}&tags={}", codificar(q.trim()))
-        }
     };
     let v = get_json(&url)?;
     if let Some(msg) = v.get("message").and_then(Value::as_str) {
@@ -181,8 +268,13 @@ pub fn buscar(fonte: Fonte, entrada: &str, pagina: u32) -> Result<(Vec<Post>, bo
 pub fn baixar(fonte: Fonte, id: u64) -> Result<String, String> {
     let post = match fonte {
         Fonte::Danbooru => post_de(fonte, &get_json(&format!("https://danbooru.donmai.us/posts/{id}.json"))?),
-        Fonte::Yandere => {
-            let v = get_json(&format!("https://yande.re/post.json?tags=id:{id}"))?;
+        Fonte::Gelbooru => {
+            let v = get_json(&url_gelbooru(&format!("&id={id}"))).map_err(|e| erro_de(fonte, e))?;
+            posts_gelbooru(&v).0.first().and_then(|p| post_de(fonte, p))
+        }
+        Fonte::Yandere | Fonte::Sakugabooru => {
+            let base = fonte.moebooru().unwrap_or_default();
+            let v = get_json(&format!("{base}/post.json?tags=id:{id}"))?;
             v.as_array().and_then(|a| a.first()).and_then(|p| post_de(fonte, p))
         }
     }
@@ -213,8 +305,14 @@ pub fn miniatura(url: &str) -> Result<(Vec<u8>, String), String> {
         "https://wallpaperwaifu.com/wp-content/",
         "https://motionbgs.com/i/",
         "https://www.desktophut.com/images/",
+        "https://www.sakugabooru.com/data/",
     ];
-    if !permitido.iter().any(|p| url.starts_with(p)) {
+    // o Gelbooru serve de vários hosts (img3, img4, video-cdn...)
+    let gelbooru = url
+        .strip_prefix("https://")
+        .and_then(|r| r.split('/').next())
+        .is_some_and(|h| h.ends_with(".gelbooru.com") && h.chars().all(|c| c.is_ascii_alphanumeric() || c == '.' || c == '-'));
+    if !gelbooru && !permitido.iter().any(|p| url.starts_with(p)) {
         return Err("origem não permitida".into());
     }
     let mut r = agente().get(url).call().map_err(|e| format!("{e}"))?;

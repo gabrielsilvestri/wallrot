@@ -191,9 +191,11 @@ body.ocupado,body.ocupado *{cursor:progress}
     <button class="aba" type="button" id="aba-local" aria-pressed="true">Minhas imagens</button>
     <button class="aba" type="button" id="aba-danbooru" aria-pressed="false">Danbooru</button>
     <button class="aba" type="button" id="aba-yandere" aria-pressed="false">yande.re</button>
+    <button class="aba" type="button" id="aba-gelbooru" aria-pressed="false">Gelbooru</button>
     <span class="grupo">Vídeos</span>
     <button class="aba" type="button" id="aba-videos" aria-pressed="false" data-video>Meus vídeos</button>
     <button class="aba" type="button" id="aba-sites" aria-pressed="false" data-video>Buscar nos sites</button>
+    <button class="aba" type="button" id="aba-sakugabooru" aria-pressed="false" data-video>Sakugabooru</button>
   </div>
   <p class="alvo" id="alvo"></p>
 
@@ -222,6 +224,26 @@ body.ocupado,body.ocupado *{cursor:progress}
     <div class="mais" hidden><button class="btn">Mais resultados</button></div>
   </div>
 
+  <div class="painel" id="p-gelbooru" hidden>
+    <form class="busca" data-fonte="gelbooru">
+      <input class="campo" name="q" placeholder="scenery sky" autocomplete="off" aria-label="Tags do Gelbooru">
+      <button class="btn" type="submit">Buscar</button>
+    </form>
+    <p class="dica">Tags separadas por espaço. <code>rating:general</code> filtra. <code>video</code> traz só vídeos.</p>
+    <div class="grade" data-grade="gelbooru"></div>
+    <div class="mais" hidden><button class="btn">Mais resultados</button></div>
+  </div>
+
+  <div class="painel" id="p-sakugabooru" hidden>
+    <form class="busca" data-fonte="sakugabooru">
+      <input class="campo" name="q" placeholder="sousou_no_frieren effects" autocomplete="off" aria-label="Tags do Sakugabooru">
+      <button class="btn" type="submit">Buscar</button>
+    </form>
+    <p class="dica">Cenas de animação, quase tudo em vídeo curto de resolução baixa (perto de 480p). A obra vai pelo nome completo com sublinhado (<code>sousou_no_frieren</code>, não <code>frieren</code>).</p>
+    <div class="grade" data-grade="sakugabooru"></div>
+    <div class="mais" hidden><button class="btn">Mais resultados</button></div>
+  </div>
+
   <div class="painel" id="p-videos" hidden>
     <div class="grade paisagem" id="grade-videos"></div>
   </div>
@@ -245,7 +267,7 @@ const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) 
 let estado = null, acervo = [], videos = [], lively = true, sel = 0, pastaFiltro = "", aba = "local";
 let modo = null; // montando rodízio: { id, n, marcadas:Set, inicial:Set, so:false }
 const novaBusca = () => ({ q: "", pagina: 1, posts: [], temMais: false });
-const busca = { danbooru: novaBusca(), yandere: novaBusca() };
+const busca = { danbooru: novaBusca(), yandere: novaBusca(), gelbooru: novaBusca(), sakugabooru: novaBusca() };
 const SITES = ["moewalls", "wallpaperwaifu", "motionbgs", "desktophut"];
 const NOME_SITE = { moewalls: "MoeWalls", wallpaperwaifu: "WallpaperWaifu", motionbgs: "MotionBGs", desktophut: "DesktopHut" };
 const sites = { q: "", retrato: false, filtro: "", ordem: [], por: {} };
@@ -493,7 +515,7 @@ function entrarModo() {
   const m = monitorSel();
   const ini = m.slot.tipo === "lista" ? m.slot.arquivos : (m.atual && acervo.some(i => i.caminho.toLowerCase() === m.atual.toLowerCase()) && serve(...dimDe(m.atual), m) ? [m.atual] : []);
   modo = { id: m.id, n: m.n, marcadas: new Set(ini), inicial: new Set(ini), so: false };
-  if (aba !== "local" && aba !== "danbooru" && aba !== "yandere") aba = "local";
+  if (!["local", "danbooru", "yandere", "gelbooru"].includes(aba)) aba = "local";
   render();
   avisar("Marque as imagens do rodízio. Esc cancela.");
 }
@@ -527,7 +549,7 @@ function alternar(caminho, tile) {
 function desenharAlvo() {
   const m = monitorSel(), a = $("#alvo");
   a.textContent = "";
-  if (aba === "videos" || aba === "sites") {
+  if (aba === "videos" || aba === "sites" || aba === "sakugabooru") {
     if (!lively) a.innerHTML = `O Lively não está instalado, então vídeo não toca. Instale com <code>winget install rocksdanister.LivelyWallpaper</code>.`;
     else if (m.orientacao === "retrato") a.textContent = `O monitor ${m.n} é em pé: vídeo sem o selo "em pé" sai cortado nele.`;
   }
@@ -756,7 +778,7 @@ function desenharSites() {
 $("#busca-sites").onsubmit = ev => { ev.preventDefault(); const q = ev.target.q.value.trim(); if (!q) return; sites.q = q; buscarSites(false); };
 $("#mais-sites .btn").onclick = () => buscarSites(true);
 
-/* ---------- danbooru e yande.re ---------- */
+/* ---------- boorus: danbooru, yande.re, gelbooru, sakugabooru ---------- */
 function desenharBusca(fonte) {
   const m = monitorSel();
   const st = busca[fonte];
@@ -821,7 +843,7 @@ document.querySelectorAll(".busca[data-fonte]").forEach(f => {
 });
 
 /* ---------- abas ---------- */
-const abas = ["local", "danbooru", "yandere", "videos", "sites"];
+const abas = ["local", "danbooru", "yandere", "gelbooru", "videos", "sites", "sakugabooru"];
 function mostrarAba(nome) { aba = nome; desenharGaleria(); }
 abas.forEach(a => { $("#aba-" + a).onclick = () => mostrarAba(a); });
 function desenharGaleria() {

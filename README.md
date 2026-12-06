@@ -13,7 +13,7 @@
 - **Rotations you build yourself.** Mark the images for a monitor, or use a whole folder. Nothing rotates unless you set it up. Every rotation goes through all its images before repeating, and the image on screen is never picked twice in a row.
 - **Presets.** Save the whole multi-monitor setup ("Work", "Night", "Focus") and switch with one click.
 - **Animated and video wallpapers.** MP4 and WebM files play on any monitor through [Lively Wallpaper](https://github.com/rocksdanister/lively). wallrot opens Lively only while the active preset has a video and closes it when it doesn't.
-- **Built-in search and download.** Anime and illustration art from Danbooru and yande.re by tag, and live wallpapers from MoeWalls, WallpaperWaifu, MotionBGs and DesktopHut in one search, filtered to vertical videos when the monitor is in portrait.
+- **Built-in search and download.** Anime and illustration art from Danbooru, yande.re and Gelbooru by tag, animation clips from Sakugabooru, and live wallpapers from MoeWalls, WallpaperWaifu, MotionBGs and DesktopHut in one search, filtered to vertical videos when the monitor is in portrait.
 - **Undo for every change**, keyboard shortcuts (1, 2, 3 pick a monitor; Esc cancels) and a window that closes itself when you close it.
 
 ![Building a rotation for a portrait monitor: marked images, a counter and the Save rotation button](docs/rodizio.png)
@@ -108,6 +108,8 @@ Into a `Baixados` (images) or `Animados` (videos) subfolder of your main library
 ## Notes
 
 - Downloads come from third-party sites. The art belongs to its artists; use it for personal wallpapers and respect each site's terms.
+- Gelbooru support is new and untested against the live site. If Gelbooru asks for an API key, copy the `&api_key=...&user_id=...` line from your Gelbooru account settings into a `gelbooru.txt` file next to `wallrot.exe`.
+- Sakugabooru search needs the full tag, like `sousou_no_frieren`; most clips are around 480p.
 - Lively Wallpaper is a separate GPLv3 program that wallrot calls from the command line; it is not bundled.
 - Fonts bundled in the window: Hanken Grotesk and JetBrains Mono, both under the SIL Open Font License (`ui/fonts`).
 

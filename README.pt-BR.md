@@ -13,7 +13,7 @@
 - **Rodízio que você monta.** Marque as imagens de um monitor ou use uma pasta inteira. Nada gira sem você montar. O rodízio passa por todas antes de repetir e nunca sorteia a imagem que já está na tela.
 - **Presets.** Salve a configuração dos monitores ("Trabalho", "Noite", "Foco") e troque com um clique.
 - **Wallpaper animado.** MP4 e WebM em qualquer monitor, tocados pelo [Lively Wallpaper](https://github.com/rocksdanister/lively). O wallrot abre o Lively só quando o preset ativo tem vídeo e fecha quando não tem.
-- **Busca e download na janela.** Arte de anime e ilustração do Danbooru e do yande.re por tag, e wallpapers animados do MoeWalls, WallpaperWaifu, MotionBGs e DesktopHut numa busca só, com vídeo em pé quando o monitor está em pé.
+- **Busca e download na janela.** Arte de anime e ilustração do Danbooru, do yande.re e do Gelbooru por tag, cenas de animação do Sakugabooru, e wallpapers animados do MoeWalls, WallpaperWaifu, MotionBGs e DesktopHut numa busca só, com vídeo em pé quando o monitor está em pé.
 - **Desfazer em toda mudança**, atalhos (1, 2, 3 escolhem o monitor; Esc cancela) e a janela fecha o servidor sozinha quando você fecha ela.
 
 ![Montando o rodízio de um monitor em pé: imagens marcadas, contador e o botão Salvar rodízio](docs/rodizio.png)
@@ -42,6 +42,8 @@ O executável não tem assinatura digital, então o SmartScreen do Windows pode 
 O Wallpaper Engine é pago (na Steam) e tem a maior biblioteca, com o Workshop e wallpapers interativos; o wallrot não tenta substituir isso. O slideshow do Windows usa uma pasta só pra todos os monitores e não escolhe imagem pela orientação da tela. O wallrot é pra quem usa mais imagem parada, tem monitores de formatos diferentes e quer rodízio e preset por monitor sem programa ocupando memória. Pra vídeo ele usa o Lively, que é gratuito e aberto.
 
 Medido no Windows 11 com RTX 4070 SUPER: com imagem parada, nenhum processo fica aberto; um vídeo 1080p custa cerca de 416 MB de RAM e 0,4% de CPU; três vídeos, cerca de 812 MB e 1%.
+
+O Gelbooru é novo e ainda não foi testado contra o site. Se ele pedir chave, a linha `&api_key=...&user_id=...` das configurações da sua conta vai num arquivo `gelbooru.txt` ao lado do `wallrot.exe`. No Sakugabooru a busca precisa da tag completa, como `sousou_no_frieren`, e a maioria dos clipes tem cerca de 480p.
 
 ## Licença
 
